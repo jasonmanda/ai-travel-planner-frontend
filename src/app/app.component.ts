@@ -61,7 +61,7 @@ export class AppComponent {
     maximumStayDays: null as number | null, passportValidityMonths: null as number | null,
     passportBlankPages: null as number | null, vaccinationRequirements: '',
     healthRequirements: '', additionalRequirements: '', sourceName: '', sourceUrl: '',
-    validityDays: 180 as number | null, verificationNotes: ''
+    validityDays: 180 as number | null, verificationNotes: '', sourceAuthorityLevel: 'OTHER' as 'OFFICIAL_GOVERNMENT' | 'GOVERNMENT_TRAVEL_ADVICE' | 'IATA_REFERENCE' | 'OTHER'
   };
   readonly visaRequirementOptions = [
     { value: 'UNKNOWN', label: 'Inconnu / non confirmé' },
