@@ -231,6 +231,17 @@ export interface TravelFormalitiesPayload {
   verificationNotes: string;
 }
 
+export interface TravelFormalitiesAuditEvent {
+  id: number;
+  requirement_id: number;
+  action: 'CREATED' | 'UPDATED' | 'VERIFIED' | 'REJECTED';
+  actor: string;
+  reason: string | null;
+  before_snapshot: Record<string, unknown> | null;
+  after_snapshot: Record<string, unknown> | null;
+  created_at: string;
+}
+
 export interface TravelFormalitiesDecision {
   reason: string;
 }
@@ -316,8 +327,8 @@ export class TripService {
     ));
   }
 
-  getTravelFormalitiesHistory(id: number, credentials: string): Promise<Record<string, unknown>[]> {
-    return firstValueFrom(this.http.get<Record<string, unknown>[]>(
+  getTravelFormalitiesHistory(id: number, credentials: string): Promise<TravelFormalitiesAuditEvent[]> {
+    return firstValueFrom(this.http.get<TravelFormalitiesAuditEvent[]>(
       `${this.apiUrl}/admin/travel-formalities/${id}/history`,
       { headers: this.adminHeaders(credentials) }
     ));
