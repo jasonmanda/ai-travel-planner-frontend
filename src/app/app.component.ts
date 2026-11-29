@@ -47,6 +47,14 @@ export class AppComponent {
   formalitiesHistory = signal<TravelFormalitiesAuditEvent[]>([]);
   formalitiesHistoryLoading = signal(false);
   formalitiesDecisionReason = '';
+  formalitiesCoverage = signal<TravelFormalitiesCoverage | null>(null);
+  formalitiesCoverageRows = signal<TravelFormalitiesCoverageRow[]>([]);
+  formalitiesImports = signal<TravelFormalitiesImportBatch[]>([]);
+  formalitiesImportJson = '';
+  formalitiesImportSourceLabel = '';
+  formalitiesImporting = signal(false);
+  formalitiesCoverageNationality = '';
+  formalitiesCoverageDestination = '';
   formalitiesFilters = { nationality: '', destination: '', status: 'ALL' };
   formalitiesForm = {
     nationalityCode: '', destinationCode: '', visaRequirement: 'UNKNOWN' as TravelVisaRequirement,
