@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { TripService, Recommendation, DestinationCatalog, ItineraryResponse, AiItineraryGuideResponse, AdminCatalogItem, AdminCatalogResponse } from './trip.service';
+import { TripService, Recommendation, DestinationCatalog, ItineraryResponse, AiItineraryGuideResponse, AdminCatalogItem, AdminCatalogResponse, TravelFormalitiesRule, TravelFormalitiesPayload, TravelVisaRequirement } from './trip.service';
 
 @Component({
   selector: 'app-root',
@@ -37,6 +37,33 @@ export class AppComponent {
     { key: 'longitude', label: 'Longitude', value: (item: AdminCatalogItem) => item.longitude },
     { key: 'estimated_duration_minutes', label: 'Durée (minutes)', value: (item: AdminCatalogItem) => item.estimatedDurationMinutes }
   ];
+
+  formalitiesRules = signal<TravelFormalitiesRule[]>([]);
+  formalitiesLoading = signal(false);
+  formalitiesSaving = signal(false);
+  formalitiesError = signal('');
+  formalitiesSuccess = signal('');
+  formalitiesSelectedId = signal<number | null>(null);
+  formalitiesHistory = signal<Record<string, unknown>[]>([]);
+  formalitiesHistoryLoading = signal(false);
+  formalitiesDecisionReason = '';
+  formalitiesFilters = { nationality: '', destination: '', status: 'ALL' };
+  formalitiesForm = {
+    nationalityCode: '', destinationCode: '', visaRequirement: 'UNKNOWN' as TravelVisaRequirement,
+    maximumStayDays: null as number | null, passportValidityMonths: null as number | null,
+    passportBlankPages: null as number | null, vaccinationRequirements: '',
+    healthRequirements: '', additionalRequirements: '', sourceName: '', sourceUrl: '',
+    validityDays: 180 as number | null, verificationNotes: ''
+  };
+  readonly visaRequirementOptions = [
+    { value: 'UNKNOWN', label: 'Inconnu / non confirmé' },
+    { value: 'VISA_REQUIRED', label: 'Visa obligatoire' },
+    { value: 'VISA_ON_ARRIVAL', label: 'Visa à l’arrivée' },
+    { value: 'E_VISA', label: 'Visa électronique' },
+    { value: 'VISA_FREE', label: 'Exemption de visa' },
+    { value: 'TRANSIT_ONLY', label: 'Transit uniquement' }
+  ];
+
   recommendations: Recommendation[] = [];
   selectedCatalog = signal<DestinationCatalog | null>(null);
   catalogLoading = signal(false);
@@ -185,6 +212,134 @@ export class AppComponent {
   adminFieldValue(field: { key: string; label: string; value: (item: AdminCatalogItem) => unknown }, item: AdminCatalogItem): string {
     const value = field.value(item);
     return value == null || value === '' ? 'Valeur absente' : String(value);
+  }
+
+
+  async loadTravelFormalities(): Promise<void> {
+    if (!this.adminCredentials()) {
+      this.formalitiesError.set('Connectez-vous d’abord à l’espace administrateur.');
+      return;
+    }
+    this.formalitiesLoading.set(true);
+    this.formalitiesError.set('');
+    try {
+      const rules = await this.tripService.getAdminTravelFormalities(this.adminCredentials(), this.formalitiesFilters);
+      this.formalitiesRules.set(rules);
+    } catch (error: any) {
+      this.formalitiesError.set(error?.error?.detail || error?.error?.message || 'Impossible de charger les formalités.');
+    } finally {
+      this.formalitiesLoading.set(false);
+    }
+  }
+
+  newTravelFormalitiesRule(): void {
+    this.formalitiesSelectedId.set(null);
+    this.formalitiesHistory.set([]);
+    this.formalitiesDecisionReason = '';
+    this.formalitiesForm = {
+      nationalityCode: '', destinationCode: '', visaRequirement: 'UNKNOWN',
+      maximumStayDays: null, passportValidityMonths: null, passportBlankPages: null,
+      vaccinationRequirements: '', healthRequirements: '', additionalRequirements: '',
+      sourceName: '', sourceUrl: '', validityDays: 180, verificationNotes: ''
+    };
+    this.formalitiesError.set('');
+    this.formalitiesSuccess.set('');
+  }
+
+  editTravelFormalities(rule: TravelFormalitiesRule): void {
+    this.formalitiesSelectedId.set(rule.id);
+    this.formalitiesDecisionReason = '';
+    this.formalitiesForm = {
+      nationalityCode: rule.nationality_iso_code,
+      destinationCode: rule.destination_iso_code,
+      visaRequirement: rule.visa_requirement,
+      maximumStayDays: rule.maximum_stay_days,
+      passportValidityMonths: rule.passport_validity_months,
+      passportBlankPages: rule.passport_blank_pages,
+      vaccinationRequirements: rule.vaccination_requirements || '',
+      healthRequirements: rule.health_requirements || '',
+      additionalRequirements: rule.additional_requirements || '',
+      sourceName: rule.source_name,
+      sourceUrl: rule.source_url,
+      validityDays: rule.valid_until ? Math.max(1, Math.ceil((new Date(rule.valid_until).getTime() - Date.now()) / 86400000)) : null,
+      verificationNotes: rule.verification_notes || ''
+    };
+    this.formalitiesError.set('');
+    this.formalitiesSuccess.set('');
+    void this.loadTravelFormalitiesHistory(rule.id);
+  }
+
+  async saveTravelFormalities(): Promise<void> {
+    const form = this.formalitiesForm;
+    if (!/^[A-Za-z]{2}$/.test(form.nationalityCode) || !/^[A-Za-z]{2}$/.test(form.destinationCode)) {
+      this.formalitiesError.set('Utilisez les codes ISO alpha-2 pour la nationalité et la destination (ex. SN, FR).');
+      return;
+    }
+    if (!form.sourceName.trim() || !/^https:\/\/.+/i.test(form.sourceUrl.trim())) {
+      this.formalitiesError.set('Une source et une URL HTTPS sont obligatoires.');
+      return;
+    }
+    const payload: TravelFormalitiesPayload = {
+      ...form,
+      nationalityCode: form.nationalityCode.toUpperCase(),
+      destinationCode: form.destinationCode.toUpperCase(),
+      sourceName: form.sourceName.trim(),
+      sourceUrl: form.sourceUrl.trim(),
+      vaccinationRequirements: form.vaccinationRequirements.trim(),
+      healthRequirements: form.healthRequirements.trim(),
+      additionalRequirements: form.additionalRequirements.trim(),
+      verificationNotes: form.verificationNotes.trim()
+    };
+    this.formalitiesSaving.set(true);
+    this.formalitiesError.set('');
+    this.formalitiesSuccess.set('');
+    try {
+      const id = this.formalitiesSelectedId();
+      if (id) await this.tripService.updateTravelFormalities(id, payload, this.adminCredentials());
+      else await this.tripService.createTravelFormalities(payload, this.adminCredentials());
+      this.formalitiesSuccess.set('Règle enregistrée en attente de vérification. Elle n’est pas encore considérée comme fiable pour conseiller un voyageur.');
+      await this.loadTravelFormalities();
+      this.formalitiesSelectedId.set(null);
+    } catch (error: any) {
+      this.formalitiesError.set(error?.error?.detail || error?.error?.message || 'Échec de l’enregistrement. Vérifiez notamment que cette paire nationalité/destination n’existe pas déjà.');
+    } finally {
+      this.formalitiesSaving.set(false);
+    }
+  }
+
+  async decideTravelFormalities(action: 'verify' | 'reject'): Promise<void> {
+    const id = this.formalitiesSelectedId();
+    const reason = this.formalitiesDecisionReason.trim();
+    if (!id || !reason) {
+      this.formalitiesError.set('Sélectionnez une règle et indiquez le motif de votre décision.');
+      return;
+    }
+    this.formalitiesSaving.set(true);
+    this.formalitiesError.set('');
+    this.formalitiesSuccess.set('');
+    try {
+      if (action === 'verify') await this.tripService.verifyTravelFormalities(id, reason, this.adminCredentials());
+      else await this.tripService.rejectTravelFormalities(id, reason, this.adminCredentials());
+      this.formalitiesSuccess.set(action === 'verify' ? 'Règle vérifiée et publiée.' : 'Règle rejetée.');
+      await this.loadTravelFormalities();
+      const updated = this.formalitiesRules().find(rule => rule.id === id);
+      if (updated) this.editTravelFormalities(updated);
+    } catch (error: any) {
+      this.formalitiesError.set(error?.error?.detail || error?.error?.message || 'La décision n’a pas pu être enregistrée.');
+    } finally {
+      this.formalitiesSaving.set(false);
+    }
+  }
+
+  async loadTravelFormalitiesHistory(id: number): Promise<void> {
+    this.formalitiesHistoryLoading.set(true);
+    try {
+      this.formalitiesHistory.set(await this.tripService.getTravelFormalitiesHistory(id, this.adminCredentials()));
+    } catch (error: any) {
+      this.formalitiesError.set(error?.error?.detail || 'Impossible de charger l’historique.');
+    } finally {
+      this.formalitiesHistoryLoading.set(false);
+    }
   }
 
   toggleInterest(interest: string): void {
