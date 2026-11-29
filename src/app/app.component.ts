@@ -249,6 +249,33 @@ export class AppComponent {
     }
   }
 
+  async refreshFormalitiesCoverage(): Promise<void> {
+    await this.loadTravelFormalities();
+  }
+
+  async importFormalitiesJson(): Promise<void> {
+    let rules: TravelFormalitiesImportRule[];
+    try {
+      const parsed = JSON.parse(this.formalitiesImportJson);
+      if (!Array.isArray(parsed) || parsed.length === 0 || parsed.length > 500) throw new Error('Le JSON doit être un tableau de 1 à 500 règles.');
+      rules = parsed;
+      for (let i = 0; i < rules.length; i++) {
+        const rule = rules[i];
+        if (!/^[A-Za-z]{2}$/.test(rule.nationalityCode || '') || !/^[A-Za-z]{2}$/.test(rule.destinationCode || '') || !(rule.sourceUrl || '').startsWith('https://') || !rule.sourceName || !rule.sourceAuthorityLevel) {
+          throw new Error('Ligne ' + (i + 1) + ' : codes ISO, source, URL HTTPS et niveau de source obligatoires.');
+        }
+      }
+    } catch (error: any) { this.formalitiesError.set(error?.message || 'JSON invalide.'); return; }
+    if (!this.formalitiesImportSourceLabel.trim()) { this.formalitiesError.set('Donnez un nom à ce lot d’import.'); return; }
+    this.formalitiesImporting.set(true); this.formalitiesError.set(''); this.formalitiesSuccess.set('');
+    try {
+      const result = await this.tripService.importTravelFormalities(this.formalitiesImportSourceLabel.trim(), rules, this.adminCredentials());
+      this.formalitiesSuccess.set('Lot #' + result.batchId + ' importé : ' + result.insertedRows + ' nouvelle(s) règle(s), ' + result.duplicateRows + ' doublon(s). Les nouvelles règles restent en attente de vérification.');
+      this.formalitiesImportJson = '';
+      await this.loadTravelFormalities();
+    } catch (error: any) { this.formalitiesError.set(error?.error?.detail || error?.error?.message || 'Échec de l’import.'); }
+    finally { this.formalitiesImporting.set(false); }
+  }
   newTravelFormalitiesRule(): void {
     this.formalitiesSelectedId.set(null);
     this.formalitiesHistory.set([]);
