@@ -235,6 +235,29 @@ export interface TravelFormalitiesRule {
   updated_at: string;
 }
 
+export interface TravelFormalitiesCoverage {
+  country_count: number; total_pairs: number; verified_current: number;
+  expired: number; review_required: number; rejected: number; missing: number;
+  verified_coverage_percent: number;
+}
+export interface TravelFormalitiesCoverageRow {
+  nationality_code: string; nationality_name: string; destination_code: string; destination_name: string;
+  requirement_id: number | null; visa_requirement: TravelVisaRequirement | null;
+  stored_status: string | null; source_authority_level: string | null; source_name: string | null;
+  source_url: string | null; verified_at: string | null; valid_until: string | null;
+  coverage_status: 'MISSING' | 'EXPIRED' | 'REVIEW_REQUIRED' | 'VERIFIED' | 'REJECTED';
+}
+export interface TravelFormalitiesImportBatch {
+  id: number; source_label: string; imported_by: string; total_rows: number;
+  inserted_rows: number; duplicate_rows: number; created_at: string;
+}
+export interface TravelFormalitiesImportResult {
+  batchId: number; totalRows: number; insertedRows: number; duplicateRows: number;
+  duplicates: { nationalityCode: string; destinationCode: string }[]; status: string;
+}
+export interface TravelFormalitiesImportRule extends TravelFormalitiesPayload {
+  sourceAuthorityLevel: 'OFFICIAL_GOVERNMENT' | 'GOVERNMENT_TRAVEL_ADVICE' | 'IATA_REFERENCE' | 'OTHER';
+}
 export interface TravelFormalitiesPayload {
   nationalityCode: string;
   destinationCode: string;
@@ -249,6 +272,7 @@ export interface TravelFormalitiesPayload {
   sourceUrl: string;
   validityDays: number | null;
   verificationNotes: string;
+  sourceAuthorityLevel?: 'OFFICIAL_GOVERNMENT' | 'GOVERNMENT_TRAVEL_ADVICE' | 'IATA_REFERENCE' | 'OTHER';
 }
 
 export interface TravelFormalitiesAuditEvent {
@@ -352,6 +376,23 @@ export class TripService {
       `${this.apiUrl}/admin/travel-formalities/${id}/history`,
       { headers: this.adminHeaders(credentials) }
     ));
+  }
+
+
+  getTravelFormalitiesCoverage(credentials: string): Promise<TravelFormalitiesCoverage> {
+    return firstValueFrom(this.http.get<TravelFormalitiesCoverage>(`${this.apiUrl}/admin/travel-formalities/coverage`, { headers: this.adminHeaders(credentials) }));
+  }
+  getTravelFormalitiesCoverageMatrix(credentials: string, filters: { nationality?: string; destination?: string; limit?: number } = {}): Promise<TravelFormalitiesCoverageRow[]> {
+    const params: Record<string, string> = { limit: String(filters.limit ?? 200) };
+    if (filters.nationality) params['nationality'] = filters.nationality;
+    if (filters.destination) params['destination'] = filters.destination;
+    return firstValueFrom(this.http.get<TravelFormalitiesCoverageRow[]>(`${this.apiUrl}/admin/travel-formalities/coverage/matrix`, { headers: this.adminHeaders(credentials), params }));
+  }
+  importTravelFormalities(sourceLabel: string, rules: TravelFormalitiesImportRule[], credentials: string): Promise<TravelFormalitiesImportResult> {
+    return firstValueFrom(this.http.post<TravelFormalitiesImportResult>(`${this.apiUrl}/admin/travel-formalities/bulk-import`, { sourceLabel, rules }, { headers: this.adminHeaders(credentials) }));
+  }
+  getTravelFormalitiesImports(credentials: string): Promise<TravelFormalitiesImportBatch[]> {
+    return firstValueFrom(this.http.get<TravelFormalitiesImportBatch[]>(`${this.apiUrl}/admin/travel-formalities/imports`, { headers: this.adminHeaders(credentials) }));
   }
 
   /** GET /api/v1/destinations */
