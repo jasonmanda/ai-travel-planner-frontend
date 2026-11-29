@@ -69,7 +69,7 @@
             <div class="form-title"><span class="number">01</span><div><h3>Votre point de départ</h3><p>D'où partez-vous et avec quel passeport ?</p></div></div>
             <div class="form-grid two">
               <label class="field"><span>Ville de départ</span><div class="input-wrap"><span class="field-icon">⌖</span><input name="departureCity" [(ngModel)]="departureCity" placeholder="Ex. Dakar, Sénégal"></div></label>
-              <label class="field"><span>Nationalité / passeport</span><div class="input-wrap"><span class="field-icon">◎</span><select name="nationality" [(ngModel)]="nationality"><option>Sénégalaise</option><option>Centrafricaine</option><option>Ivoirienne</option><option>Camerounaise</option><option>Congolaise</option><option>Française</option><option>Autre</option></select></div></label>
+              <label class="field"><span>Nationalité / passeport</span><div class="input-wrap"><span class="field-icon">◎</span><select name="nationality" [(ngModel)]="nationality"><option value="SN">Sénégalaise</option><option value="CF">Centrafricaine</option><option value="CI">Ivoirienne</option><option value="CM">Camerounaise</option><option value="CG">Congolaise</option><option value="FR">Française</option><option value="">Autre nationalité (non renseignée)</option></select></div></label>
             </div>
           </div>
 
@@ -157,6 +157,25 @@
             <p>{{ destination.explanation }}</p>
             <div class="tag-list" *ngIf="destination.matchedInterests?.length">
               <span *ngFor="let tag of destination.matchedInterests">{{ tag }}</span>
+            </div>
+
+
+            <div class="not-evaluated travel-formalities" *ngIf="destination.travelFormalities as formalities">
+              <b>Formalités d’entrée · {{ formalitiesStatusLabel(formalities.informationStatus) }}</b>
+              <p><strong>{{ visaRequirementLabel(formalities.visaRequirement) }}</strong></p>
+              <p>{{ formalities.advisory }}</p>
+              <ul>
+                <li *ngIf="formalities.maximumStayDays">Séjour maximum indiqué : {{ formalities.maximumStayDays }} jours</li>
+                <li *ngIf="formalities.passportValidityMonths != null">Validité du passeport : {{ formalities.passportValidityMonths }} mois minimum</li>
+                <li *ngIf="formalities.passportBlankPages != null">Pages vierges : {{ formalities.passportBlankPages }}</li>
+                <li *ngIf="formalities.vaccinationRequirements">Vaccins : {{ formalities.vaccinationRequirements }}</li>
+                <li *ngIf="formalities.healthRequirements">Santé : {{ formalities.healthRequirements }}</li>
+                <li *ngIf="formalities.additionalRequirements">Autres exigences : {{ formalities.additionalRequirements }}</li>
+              </ul>
+              <small *ngIf="formalities.sourceName">Source : {{ formalities.sourceName }}</small>
+              <small *ngIf="formalities.verifiedAt"> · Vérifiée le {{ formalities.verifiedAt | date:'mediumDate' }}</small>
+              <small *ngIf="formalities.validUntil"> · Valable jusqu’au {{ formalities.validUntil | date:'mediumDate' }}</small>
+              <a *ngIf="formalities.sourceUrl" [href]="formalities.sourceUrl" target="_blank" rel="noopener noreferrer">Consulter la source ↗</a>
             </div>
 
             <div class="score-details" *ngIf="scoreEntries(destination).length">
