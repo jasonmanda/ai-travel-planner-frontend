@@ -94,7 +94,7 @@ export class AppComponent {
   aiGuideError = signal('');
 
   departureCity = 'Dakar, Sénégal';
-  nationality = 'Sénégalaise';
+  nationality = 'SN';
   adults = 2;
   children = 0;
   budget = 1500000;
@@ -341,6 +341,25 @@ export class AppComponent {
     } finally {
       this.formalitiesHistoryLoading.set(false);
     }
+  }
+
+
+  visaRequirementLabel(value?: string): string {
+    const labels: Record<string, string> = {
+      VISA_REQUIRED: 'Visa obligatoire',
+      VISA_ON_ARRIVAL: 'Visa à l’arrivée',
+      E_VISA: 'Visa électronique',
+      VISA_FREE: 'Exemption de visa indiquée par la source vérifiée',
+      TRANSIT_ONLY: 'Transit uniquement',
+      UNKNOWN: 'Régime de visa inconnu'
+    };
+    return labels[value || 'UNKNOWN'] || 'Régime de visa inconnu';
+  }
+
+  formalitiesStatusLabel(status?: string): string {
+    if (status === 'VERIFIED') return 'Informations vérifiées';
+    if (status === 'EXPIRED') return 'Informations expirées';
+    return 'À confirmer';
   }
 
   toggleInterest(interest: string): void {
