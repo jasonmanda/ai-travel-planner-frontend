@@ -227,6 +227,7 @@ export interface TravelFormalitiesRule {
   additional_requirements: string | null;
   source_name: string;
   source_url: string;
+  source_authority_level: 'OFFICIAL_GOVERNMENT' | 'GOVERNMENT_TRAVEL_ADVICE' | 'IATA_REFERENCE' | 'OTHER';
   verified_at: string | null;
   valid_until: string | null;
   data_status: 'VERIFIED' | 'REVIEW_REQUIRED' | 'REJECTED';
@@ -278,7 +279,7 @@ export interface TravelFormalitiesPayload {
 export interface TravelFormalitiesAuditEvent {
   id: number;
   requirement_id: number;
-  action: 'CREATED' | 'UPDATED' | 'VERIFIED' | 'REJECTED';
+  action: 'CREATED' | 'UPDATED' | 'VERIFIED' | 'REJECTED' | 'IMPORTED';
   actor: string;
   reason: string | null;
   before_snapshot: Record<string, unknown> | null;
