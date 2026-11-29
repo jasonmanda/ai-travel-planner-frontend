@@ -190,6 +190,51 @@ export interface CatalogVerificationPayload {
   verificationNotes: string;
 }
 
+
+export type TravelVisaRequirement =
+  | 'VISA_REQUIRED' | 'VISA_ON_ARRIVAL' | 'E_VISA' | 'VISA_FREE' | 'TRANSIT_ONLY' | 'UNKNOWN';
+
+export interface TravelFormalitiesRule {
+  id: number;
+  nationality_iso_code: string;
+  destination_iso_code: string;
+  visa_requirement: TravelVisaRequirement;
+  maximum_stay_days: number | null;
+  passport_validity_months: number | null;
+  passport_blank_pages: number | null;
+  vaccination_requirements: string | null;
+  health_requirements: string | null;
+  additional_requirements: string | null;
+  source_name: string;
+  source_url: string;
+  verified_at: string | null;
+  valid_until: string | null;
+  data_status: 'VERIFIED' | 'REVIEW_REQUIRED' | 'REJECTED';
+  verification_notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TravelFormalitiesPayload {
+  nationalityCode: string;
+  destinationCode: string;
+  visaRequirement: TravelVisaRequirement;
+  maximumStayDays: number | null;
+  passportValidityMonths: number | null;
+  passportBlankPages: number | null;
+  vaccinationRequirements: string;
+  healthRequirements: string;
+  additionalRequirements: string;
+  sourceName: string;
+  sourceUrl: string;
+  validityDays: number | null;
+  verificationNotes: string;
+}
+
+export interface TravelFormalitiesDecision {
+  reason: string;
+}
+
 export interface AiItineraryGuideResponse {
   overview: string;
   dayGuidance: { dayNumber: number; focus: string; rationale: string }[];
@@ -224,6 +269,56 @@ export class TripService {
     return firstValueFrom(this.http.post<Record<string, unknown>>(
       `${this.apiUrl}/admin/catalog/${type}/${item.id}/verifications`,
       payload,
+      { headers: this.adminHeaders(credentials) }
+    ));
+  }
+
+
+  /** Admin: liste les règles de formalités de voyage. */
+  getAdminTravelFormalities(credentials: string, filters: { nationality?: string; destination?: string; status?: string } = {}): Promise<TravelFormalitiesRule[]> {
+    let params: Record<string, string> = {};
+    if (filters.nationality) params['nationality'] = filters.nationality;
+    if (filters.destination) params['destination'] = filters.destination;
+    if (filters.status && filters.status !== 'ALL') params['status'] = filters.status;
+    return firstValueFrom(this.http.get<TravelFormalitiesRule[]>(
+      `${this.apiUrl}/admin/travel-formalities`,
+      { headers: this.adminHeaders(credentials), params }
+    ));
+  }
+
+  /** Admin: crée une règle en statut REVIEW_REQUIRED. */
+  createTravelFormalities(payload: TravelFormalitiesPayload, credentials: string): Promise<TravelFormalitiesRule> {
+    return firstValueFrom(this.http.post<TravelFormalitiesRule>(
+      `${this.apiUrl}/admin/travel-formalities`, payload,
+      { headers: this.adminHeaders(credentials) }
+    ));
+  }
+
+  /** Admin: modifie une règle et la renvoie en revue. */
+  updateTravelFormalities(id: number, payload: TravelFormalitiesPayload, credentials: string): Promise<TravelFormalitiesRule> {
+    return firstValueFrom(this.http.put<TravelFormalitiesRule>(
+      `${this.apiUrl}/admin/travel-formalities/${id}`, payload,
+      { headers: this.adminHeaders(credentials) }
+    ));
+  }
+
+  verifyTravelFormalities(id: number, reason: string, credentials: string): Promise<TravelFormalitiesRule> {
+    return firstValueFrom(this.http.post<TravelFormalitiesRule>(
+      `${this.apiUrl}/admin/travel-formalities/${id}/verify`, { reason },
+      { headers: this.adminHeaders(credentials) }
+    ));
+  }
+
+  rejectTravelFormalities(id: number, reason: string, credentials: string): Promise<TravelFormalitiesRule> {
+    return firstValueFrom(this.http.post<TravelFormalitiesRule>(
+      `${this.apiUrl}/admin/travel-formalities/${id}/reject`, { reason },
+      { headers: this.adminHeaders(credentials) }
+    ));
+  }
+
+  getTravelFormalitiesHistory(id: number, credentials: string): Promise<Record<string, unknown>[]> {
+    return firstValueFrom(this.http.get<Record<string, unknown>[]>(
+      `${this.apiUrl}/admin/travel-formalities/${id}/history`,
       { headers: this.adminHeaders(credentials) }
     ));
   }
