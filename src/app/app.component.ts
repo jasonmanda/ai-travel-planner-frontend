@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { TripService, Recommendation, DestinationCatalog, ItineraryResponse, AiItineraryGuideResponse, AdminCatalogItem, AdminCatalogResponse, TravelFormalitiesRule, TravelFormalitiesPayload, TravelVisaRequirement } from './trip.service';
+import { TripService, Recommendation, DestinationCatalog, ItineraryResponse, AiItineraryGuideResponse, AdminCatalogItem, AdminCatalogResponse, TravelFormalitiesRule, TravelFormalitiesPayload, TravelFormalitiesAuditEvent, TravelVisaRequirement } from './trip.service';
 
 @Component({
   selector: 'app-root',
@@ -44,7 +44,7 @@ export class AppComponent {
   formalitiesError = signal('');
   formalitiesSuccess = signal('');
   formalitiesSelectedId = signal<number | null>(null);
-  formalitiesHistory = signal<Record<string, unknown>[]>([]);
+  formalitiesHistory = signal<TravelFormalitiesAuditEvent[]>([]);
   formalitiesHistoryLoading = signal(false);
   formalitiesDecisionReason = '';
   formalitiesFilters = { nationality: '', destination: '', status: 'ALL' };
