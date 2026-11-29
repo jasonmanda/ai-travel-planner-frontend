@@ -298,6 +298,80 @@
         </div>
       </div>
 
+      <section class="formalities-admin" *ngIf="adminCredentials()">
+        <div class="formalities-heading">
+          <div><span class="admin-item-type">RÉFÉRENTIEL RÉGLEMENTAIRE</span><h3>Formalités d’entrée</h3>
+            <p>Gérez les exigences par passeport et destination. Toute nouvelle règle reste en attente de vérification.</p></div>
+          <button class="primary-button" type="button" (click)="newTravelFormalitiesRule()">＋ Nouvelle règle</button>
+        </div>
+
+        <div class="formalities-filters">
+          <label class="field"><span>Nationalité (ISO)</span><input name="formalitiesNationalityFilter" maxlength="2" [(ngModel)]="formalitiesFilters.nationality" placeholder="SN"></label>
+          <label class="field"><span>Destination (ISO)</span><input name="formalitiesDestinationFilter" maxlength="2" [(ngModel)]="formalitiesFilters.destination" placeholder="MA"></label>
+          <label class="field"><span>Statut</span><select name="formalitiesStatusFilter" [(ngModel)]="formalitiesFilters.status">
+            <option value="ALL">Tous</option><option value="REVIEW_REQUIRED">À vérifier</option><option value="VERIFIED">Vérifiées</option><option value="REJECTED">Rejetées</option>
+          </select></label>
+          <button class="text-button" type="button" (click)="loadTravelFormalities()" [disabled]="formalitiesLoading()">{{ formalitiesLoading() ? 'Chargement…' : 'Filtrer' }}</button>
+        </div>
+
+        <p class="disclaimer" *ngIf="formalitiesError()" role="alert">{{ formalitiesError() }}</p>
+        <p class="admin-success" *ngIf="formalitiesSuccess()" role="status">{{ formalitiesSuccess() }}</p>
+
+        <div class="formalities-layout">
+          <div class="formalities-list">
+            <div class="formalities-list-heading"><b>{{ formalitiesRules().length }} règle(s)</b><button class="text-button" type="button" (click)="loadTravelFormalities()">Actualiser ↻</button></div>
+            <button type="button" class="formalities-rule" *ngFor="let rule of formalitiesRules()"
+              [class.selected]="formalitiesSelectedId() === rule.id" (click)="editTravelFormalities(rule)">
+              <span class="admin-item-type">{{ rule.nationality_iso_code }} → {{ rule.destination_iso_code }}</span>
+              <b>{{ rule.visa_requirement }}</b>
+              <small>{{ rule.data_status }} · {{ rule.source_name }}</small>
+              <small *ngIf="rule.valid_until">Valable jusqu’au {{ rule.valid_until | date:'mediumDate' }}</small>
+            </button>
+            <p *ngIf="!formalitiesRules().length" class="formalities-empty">Aucune règle chargée. Utilisez « Filtrer » pour consulter le référentiel.</p>
+          </div>
+
+          <div class="formalities-editor">
+            <h4>{{ formalitiesSelectedId() ? 'Modifier la règle #' + formalitiesSelectedId() : 'Créer une règle' }}</h4>
+            <p class="formalities-warning">Attention : les informations de visa doivent être confirmées à partir d’une source officielle. L’absence d’une règle ne signifie jamais qu’un voyageur est exempté de visa.</p>
+            <div class="formalities-form-grid">
+              <label class="field"><span>Nationalité du passeport (ISO alpha-2)</span><input name="formalitiesNationality" maxlength="2" [(ngModel)]="formalitiesForm.nationalityCode" placeholder="SN"></label>
+              <label class="field"><span>Pays de destination (ISO alpha-2)</span><input name="formalitiesDestination" maxlength="2" [(ngModel)]="formalitiesForm.destinationCode" placeholder="MA"></label>
+              <label class="field"><span>Régime de visa</span><select name="formalitiesVisa" [(ngModel)]="formalitiesForm.visaRequirement">
+                <option *ngFor="let option of visaRequirementOptions" [ngValue]="option.value">{{ option.label }}</option>
+              </select></label>
+              <label class="field"><span>Séjour maximum (jours)</span><input type="number" min="1" max="3650" name="formalitiesStay" [(ngModel)]="formalitiesForm.maximumStayDays"></label>
+              <label class="field"><span>Validité passeport (mois)</span><input type="number" min="0" max="24" name="formalitiesPassportMonths" [(ngModel)]="formalitiesForm.passportValidityMonths"></label>
+              <label class="field"><span>Pages vierges minimum</span><input type="number" min="0" max="20" name="formalitiesBlankPages" [(ngModel)]="formalitiesForm.passportBlankPages"></label>
+              <label class="field"><span>Durée de validité de la vérification (jours)</span><input type="number" min="1" max="3650" name="formalitiesValidity" [(ngModel)]="formalitiesForm.validityDays"></label>
+              <label class="field"><span>Nom de la source officielle</span><input name="formalitiesSource" [(ngModel)]="formalitiesForm.sourceName" placeholder="Ministère / ambassade"></label>
+            </div>
+            <label class="field"><span>URL HTTPS de la source</span><input type="url" name="formalitiesSourceUrl" [(ngModel)]="formalitiesForm.sourceUrl" placeholder="https://..."></label>
+            <label class="field"><span>Exigences vaccinales</span><textarea rows="2" name="formalitiesVaccines" [(ngModel)]="formalitiesForm.vaccinationRequirements"></textarea></label>
+            <label class="field"><span>Exigences sanitaires</span><textarea rows="2" name="formalitiesHealth" [(ngModel)]="formalitiesForm.healthRequirements"></textarea></label>
+            <label class="field"><span>Autres formalités</span><textarea rows="2" name="formalitiesAdditional" [(ngModel)]="formalitiesForm.additionalRequirements"></textarea></label>
+            <label class="field"><span>Notes et éléments à contrôler</span><textarea rows="3" name="formalitiesNotes" [(ngModel)]="formalitiesForm.verificationNotes"></textarea></label>
+            <button class="primary-button" type="button" (click)="saveTravelFormalities()" [disabled]="formalitiesSaving()">{{ formalitiesSaving() ? 'Enregistrement…' : (formalitiesSelectedId() ? 'Enregistrer les modifications' : 'Créer en attente de vérification') }}</button>
+
+            <div class="formalities-decision" *ngIf="formalitiesSelectedId()">
+              <h4>Décision de vérification</h4>
+              <label class="field"><span>Motif / preuve de la décision</span><textarea rows="2" name="formalitiesDecisionReason" [(ngModel)]="formalitiesDecisionReason" placeholder="Indiquez la source consultée et ce qui a été confirmé."></textarea></label>
+              <div class="formalities-actions">
+                <button class="primary-button" type="button" (click)="decideTravelFormalities('verify')" [disabled]="formalitiesSaving()">Valider la règle</button>
+                <button class="text-button" type="button" (click)="decideTravelFormalities('reject')" [disabled]="formalitiesSaving()">Rejeter</button>
+              </div>
+              <h4>Historique d’audit</h4>
+              <p *ngIf="formalitiesHistoryLoading()">Chargement de l’historique…</p>
+              <div class="formalities-history" *ngFor="let event of formalitiesHistory()">
+                <b>{{ event['action'] }} · {{ event['actor'] }}</b>
+                <small>{{ event['created_at'] | date:'medium' }}</small>
+                <p>{{ event['reason'] || 'Aucun motif renseigné' }}</p>
+              </div>
+              <p *ngIf="!formalitiesHistoryLoading() && !formalitiesHistory().length">Aucun événement d’audit.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <p class="disclaimer" *ngIf="adminError()" role="alert">{{ adminError() }}</p>
       <p class="admin-success" *ngIf="adminSuccess()" role="status">{{ adminSuccess() }}</p>
 
