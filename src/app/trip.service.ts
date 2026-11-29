@@ -35,6 +35,25 @@ export interface TripResponse {
   createdAt: string;
 }
 
+export interface RecommendationTravelFormalities {
+  nationalityCode: string | null;
+  destinationCode: string;
+  visaRequirement: 'VISA_REQUIRED' | 'VISA_ON_ARRIVAL' | 'E_VISA' | 'VISA_FREE' | 'TRANSIT_ONLY' | 'UNKNOWN';
+  maximumStayDays?: number | null;
+  passportValidityMonths?: number | null;
+  passportBlankPages?: number | null;
+  vaccinationRequirements?: string | null;
+  healthRequirements?: string | null;
+  additionalRequirements?: string | null;
+  sourceName?: string | null;
+  sourceUrl?: string | null;
+  verifiedAt?: string | null;
+  validUntil?: string | null;
+  dataStatus: string;
+  informationStatus: 'VERIFIED' | 'EXPIRED' | 'NOT_VERIFIED';
+  advisory: string;
+}
+
 export interface Recommendation {
   id: string;
   destinationId: number;
@@ -61,6 +80,7 @@ export interface Recommendation {
   latitude?: number | null;
   longitude?: number | null;
   generatedAt: string;
+  travelFormalities?: RecommendationTravelFormalities;
 }
 
 export interface Destination {
