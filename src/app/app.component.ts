@@ -234,6 +234,14 @@ export class AppComponent {
     try {
       const rules = await this.tripService.getAdminTravelFormalities(this.adminCredentials(), this.formalitiesFilters);
       this.formalitiesRules.set(rules);
+      const [coverage, matrix, imports] = await Promise.all([
+        this.tripService.getTravelFormalitiesCoverage(this.adminCredentials()),
+        this.tripService.getTravelFormalitiesCoverageMatrix(this.adminCredentials(), { nationality: this.formalitiesCoverageNationality, destination: this.formalitiesCoverageDestination, limit: 200 }),
+        this.tripService.getTravelFormalitiesImports(this.adminCredentials())
+      ]);
+      this.formalitiesCoverage.set(coverage);
+      this.formalitiesCoverageRows.set(matrix);
+      this.formalitiesImports.set(imports);
     } catch (error: any) {
       this.formalitiesError.set(error?.error?.detail || error?.error?.message || 'Impossible de charger les formalités.');
     } finally {
@@ -271,7 +279,8 @@ export class AppComponent {
       sourceName: rule.source_name,
       sourceUrl: rule.source_url,
       validityDays: rule.valid_until ? Math.max(1, Math.ceil((new Date(rule.valid_until).getTime() - Date.now()) / 86400000)) : null,
-      verificationNotes: rule.verification_notes || ''
+      verificationNotes: rule.verification_notes || '',
+      sourceAuthorityLevel: rule.source_authority_level || 'OTHER'
     };
     this.formalitiesError.set('');
     this.formalitiesSuccess.set('');
@@ -297,7 +306,8 @@ export class AppComponent {
       vaccinationRequirements: form.vaccinationRequirements.trim(),
       healthRequirements: form.healthRequirements.trim(),
       additionalRequirements: form.additionalRequirements.trim(),
-      verificationNotes: form.verificationNotes.trim()
+      verificationNotes: form.verificationNotes.trim(),
+      sourceAuthorityLevel: form.sourceAuthorityLevel || 'OTHER'
     };
     this.formalitiesSaving.set(true);
     this.formalitiesError.set('');
