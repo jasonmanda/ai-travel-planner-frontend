@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { TripService, Recommendation, DestinationCatalog, ItineraryResponse, AiItineraryGuideResponse, AdminCatalogItem, AdminCatalogResponse, TravelFormalitiesRule, TravelFormalitiesPayload, TravelFormalitiesAuditEvent, TravelVisaRequirement } from './trip.service';
+import { TripService, Recommendation, DestinationCatalog, ItineraryResponse, AiItineraryGuideResponse, AdminCatalogItem, AdminCatalogResponse, TravelFormalitiesRule, TravelFormalitiesPayload, TravelFormalitiesAuditEvent, TravelVisaRequirement, TravelFormalitiesCoverage, TravelFormalitiesCoverageRow, TravelFormalitiesImportBatch, TravelFormalitiesImportRule } from './trip.service';
 
 @Component({
   selector: 'app-root',
