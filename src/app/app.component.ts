@@ -284,7 +284,7 @@ export class AppComponent {
       nationalityCode: '', destinationCode: '', visaRequirement: 'UNKNOWN',
       maximumStayDays: null, passportValidityMonths: null, passportBlankPages: null,
       vaccinationRequirements: '', healthRequirements: '', additionalRequirements: '',
-      sourceName: '', sourceUrl: '', validityDays: 180, verificationNotes: ''
+      sourceName: '', sourceUrl: '', validityDays: 180, verificationNotes: '', sourceAuthorityLevel: 'OTHER'
     };
     this.formalitiesError.set('');
     this.formalitiesSuccess.set('');
