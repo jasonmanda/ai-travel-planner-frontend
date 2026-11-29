@@ -132,6 +132,7 @@ export class AppComponent {
       this.adminCredentials.set(credentials);
       this.adminCatalog.set(catalog);
       this.adminSelectedItem.set(null);
+      await this.loadTravelFormalities();
     } catch (error: any) {
       this.adminError.set(error?.status === 401 || error?.status === 403
         ? 'Accès refusé. Vérifiez les identifiants administrateur.'
