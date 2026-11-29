@@ -1506,3 +1506,112 @@ a {
   .admin-detail-heading { display: block; }
   .admin-status-pill { display: inline-block; margin-top: 10px; }
 }
+
+
+/* Nationality-specific travel formalities administration */
+.formalities-admin {
+  margin: 28px 0;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #dfe8dc;
+  border-radius: 9px;
+}
+.formalities-heading, .formalities-list-heading, .formalities-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.formalities-heading h3 { margin: 5px 0; color: var(--green); font: 500 25px var(--serif); }
+.formalities-heading p { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.formalities-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+  margin: 22px 0;
+  padding: 16px;
+  background: #f7f9f6;
+  border: 1px solid #e8eee6;
+  border-radius: 6px;
+}
+.formalities-filters input, .formalities-filters select,
+.formalities-editor input, .formalities-editor select, .formalities-editor textarea {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid #e1e8df;
+  border-radius: 5px;
+  padding: 9px 11px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  font-size: 11px;
+}
+.formalities-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, .75fr) minmax(0, 1.6fr);
+  gap: 16px;
+  align-items: start;
+}
+.formalities-list, .formalities-editor {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e8eee6;
+  border-radius: 7px;
+}
+.formalities-list-heading { margin-bottom: 12px; color: var(--green); font-size: 11px; }
+.formalities-rule {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  margin: 7px 0;
+  padding: 12px;
+  text-align: left;
+  background: white;
+  border: 1px solid #e8eee6;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.formalities-rule.selected { border-color: #78966f; background: #f4f8f1; }
+.formalities-rule b { color: #344b3b; font-size: 11px; }
+.formalities-rule small, .formalities-empty { color: var(--muted); font-size: 10px; }
+.formalities-editor h4 { margin: 5px 0 12px; color: #344b3b; font-size: 13px; }
+.formalities-warning {
+  padding: 12px;
+  background: #faf7ed;
+  border-left: 3px solid #c5a96a;
+  color: #796b48;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.formalities-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.formalities-editor > .field { display: block; margin: 12px 0; }
+.formalities-editor .field > span { display: block; margin-bottom: 6px; color: #68786c; font-size: 10px; }
+.formalities-editor textarea { resize: vertical; }
+.formalities-decision {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #e8eee6;
+}
+.formalities-actions { justify-content: flex-start; margin: 12px 0 20px; }
+.formalities-history {
+  margin: 8px 0;
+  padding: 10px 12px;
+  background: #f7f9f6;
+  border-radius: 5px;
+}
+.formalities-history b, .formalities-history small { display: block; color: #526657; font-size: 10px; }
+.formalities-history p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+@media (max-width: 850px) {
+  .formalities-layout { grid-template-columns: 1fr; }
+  .formalities-list { max-height: 360px; overflow: auto; }
+}
+@media (max-width: 620px) {
+  .formalities-admin { padding: 14px; }
+  .formalities-heading { align-items: flex-start; flex-direction: column; }
+  .formalities-filters, .formalities-form-grid { grid-template-columns: 1fr; }
+}
