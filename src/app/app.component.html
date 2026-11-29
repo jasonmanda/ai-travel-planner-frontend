@@ -336,6 +336,29 @@
         <p class="disclaimer" *ngIf="formalitiesError()" role="alert">{{ formalitiesError() }}</p>
         <p class="admin-success" *ngIf="formalitiesSuccess()" role="status">{{ formalitiesSuccess() }}</p>
 
+        <div class="formalities-coverage" *ngIf="formalitiesCoverage() as coverage">
+          <div class="formalities-coverage-heading"><div><span class="admin-item-type">COUVERTURE DU RÉFÉRENTIEL</span><h4>Combinaisons passeport / destination</h4></div><button class="text-button" type="button" (click)="refreshFormalitiesCoverage()">Actualiser ↻</button></div>
+          <div class="formalities-metrics">
+            <div><strong>{{ coverage.verified_coverage_percent }}%</strong><span>Couverture vérifiée actuelle</span></div>
+            <div><strong>{{ coverage.verified_current }}</strong><span>Règles valides</span></div>
+            <div><strong>{{ coverage.review_required }}</strong><span>À vérifier</span></div>
+            <div><strong>{{ coverage.expired }}</strong><span>Expirées</span></div>
+            <div><strong>{{ coverage.missing }}</strong><span>Combinaisons absentes</span></div>
+          </div>
+          <p class="disclaimer">Calcul sur {{ coverage.country_count }} pays et {{ coverage.total_pairs }} combinaisons possibles. Les règles importées ne sont jamais publiées avant vérification humaine d’une source officielle.</p>
+          <div class="formalities-filters"><label class="field"><span>Nationalité ISO</span><input name="coverageNationality" maxlength="2" [(ngModel)]="formalitiesCoverageNationality"></label><label class="field"><span>Destination ISO</span><input name="coverageDestination" maxlength="2" [(ngModel)]="formalitiesCoverageDestination"></label><button class="text-button" type="button" (click)="refreshFormalitiesCoverage()">Appliquer</button></div>
+          <div class="coverage-table-wrap"><table class="coverage-table"><thead><tr><th>Passeport</th><th>Destination</th><th>État</th><th>Source</th><th>Visa</th></tr></thead><tbody>
+            <tr *ngFor="let row of formalitiesCoverageRows()"><td>{{ row.nationality_name }} ({{ row.nationality_code }})</td><td>{{ row.destination_name }} ({{ row.destination_code }})</td><td><span class="coverage-status">{{ row.coverage_status }}</span></td><td>{{ row.source_name || "—" }}<small *ngIf="row.source_authority_level">{{ row.source_authority_level }}</small></td><td>{{ row.visa_requirement || "UNKNOWN" }}</td></tr>
+          </tbody></table></div>
+        </div>
+        <div class="formalities-import">
+          <h4>Import contrôlé en lot (JSON)</h4><p>Maximum 500 règles par lot. Les doublons sont ignorés, aucune règle existante n’est écrasée et chaque nouvelle règle reste en attente de vérification.</p>
+          <label class="field"><span>Nom du lot / source</span><input name="formalitiesImportSourceLabel" [(ngModel)]="formalitiesImportSourceLabel" placeholder="Ex. Relevé officiel – novembre 2026"></label>
+          <label class="field"><span>Règles JSON</span><textarea rows="8" name="formalitiesImportJson" [(ngModel)]="formalitiesImportJson" placeholder='[{"nationalityCode":"SN","destinationCode":"MA","visaRequirement":"UNKNOWN","maximumStayDays":null,"passportValidityMonths":6,"passportBlankPages":1,"vaccinationRequirements":"","healthRequirements":"","additionalRequirements":"","sourceName":"Autorité officielle","sourceUrl":"https://...","validityDays":90,"verificationNotes":"Page consultée le ...","sourceAuthorityLevel":"OFFICIAL_GOVERNMENT"}]'></textarea></label>
+          <button class="primary-button" type="button" (click)="importFormalitiesJson()" [disabled]="formalitiesImporting()">{{ formalitiesImporting() ? "Import en cours…" : "Importer le lot" }}</button>
+          <h4>Historique des imports</h4><div class="formalities-history" *ngFor="let batch of formalitiesImports()"><b>#{{ batch.id }} · {{ batch.source_label }}</b><small>{{ batch.created_at | date:"medium" }} · {{ batch.imported_by }}</small><p>{{ batch.inserted_rows }} ajoutée(s) · {{ batch.duplicate_rows }} doublon(s) / {{ batch.total_rows }} ligne(s)</p></div>
+          <p *ngIf="!formalitiesImports().length">Aucun import enregistré.</p>
+        </div>
         <div class="formalities-layout">
           <div class="formalities-list">
             <div class="formalities-list-heading"><b>{{ formalitiesRules().length }} règle(s)</b><button class="text-button" type="button" (click)="loadTravelFormalities()">Actualiser ↻</button></div>
@@ -362,7 +385,8 @@
               <label class="field"><span>Validité passeport (mois)</span><input type="number" min="0" max="24" name="formalitiesPassportMonths" [(ngModel)]="formalitiesForm.passportValidityMonths"></label>
               <label class="field"><span>Pages vierges minimum</span><input type="number" min="0" max="20" name="formalitiesBlankPages" [(ngModel)]="formalitiesForm.passportBlankPages"></label>
               <label class="field"><span>Durée de validité de la vérification (jours)</span><input type="number" min="1" max="3650" name="formalitiesValidity" [(ngModel)]="formalitiesForm.validityDays"></label>
-              <label class="field"><span>Nom de la source officielle</span><input name="formalitiesSource" [(ngModel)]="formalitiesForm.sourceName" placeholder="Ministère / ambassade"></label>
+              <label class="field"><span>Nom de la source</span><input name="formalitiesSource" [(ngModel)]="formalitiesForm.sourceName" placeholder="Ministère / ambassade"></label>
+              <label class="field"><span>Nature de la source</span><select name="formalitiesSourceAuthority" [(ngModel)]="formalitiesForm.sourceAuthorityLevel"><option value="OFFICIAL_GOVERNMENT">Autorité officielle du pays de destination</option><option value="GOVERNMENT_TRAVEL_ADVICE">Conseil aux voyageurs gouvernemental</option><option value="IATA_REFERENCE">Référence IATA</option><option value="OTHER">Autre source</option></select></label>
             </div>
             <label class="field"><span>URL HTTPS de la source</span><input type="url" name="formalitiesSourceUrl" [(ngModel)]="formalitiesForm.sourceUrl" placeholder="https://..."></label>
             <label class="field"><span>Exigences vaccinales</span><textarea rows="2" name="formalitiesVaccines" [(ngModel)]="formalitiesForm.vaccinationRequirements"></textarea></label>

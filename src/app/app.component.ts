@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { TripService, Recommendation, DestinationCatalog, ItineraryResponse, AiItineraryGuideResponse, AdminCatalogItem, AdminCatalogResponse, TravelFormalitiesRule, TravelFormalitiesPayload, TravelFormalitiesAuditEvent, TravelVisaRequirement } from './trip.service';
+import { TripService, Recommendation, DestinationCatalog, ItineraryResponse, AiItineraryGuideResponse, AdminCatalogItem, AdminCatalogResponse, TravelFormalitiesRule, TravelFormalitiesPayload, TravelFormalitiesAuditEvent, TravelVisaRequirement, TravelFormalitiesCoverage, TravelFormalitiesCoverageRow, TravelFormalitiesImportBatch, TravelFormalitiesImportRule } from './trip.service';
 
 @Component({
   selector: 'app-root',
@@ -47,13 +47,21 @@ export class AppComponent {
   formalitiesHistory = signal<TravelFormalitiesAuditEvent[]>([]);
   formalitiesHistoryLoading = signal(false);
   formalitiesDecisionReason = '';
+  formalitiesCoverage = signal<TravelFormalitiesCoverage | null>(null);
+  formalitiesCoverageRows = signal<TravelFormalitiesCoverageRow[]>([]);
+  formalitiesImports = signal<TravelFormalitiesImportBatch[]>([]);
+  formalitiesImportJson = '';
+  formalitiesImportSourceLabel = '';
+  formalitiesImporting = signal(false);
+  formalitiesCoverageNationality = '';
+  formalitiesCoverageDestination = '';
   formalitiesFilters = { nationality: '', destination: '', status: 'ALL' };
   formalitiesForm = {
     nationalityCode: '', destinationCode: '', visaRequirement: 'UNKNOWN' as TravelVisaRequirement,
     maximumStayDays: null as number | null, passportValidityMonths: null as number | null,
     passportBlankPages: null as number | null, vaccinationRequirements: '',
     healthRequirements: '', additionalRequirements: '', sourceName: '', sourceUrl: '',
-    validityDays: 180 as number | null, verificationNotes: ''
+    validityDays: 180 as number | null, verificationNotes: '', sourceAuthorityLevel: 'OTHER' as 'OFFICIAL_GOVERNMENT' | 'GOVERNMENT_TRAVEL_ADVICE' | 'IATA_REFERENCE' | 'OTHER'
   };
   readonly visaRequirementOptions = [
     { value: 'UNKNOWN', label: 'Inconnu / non confirmé' },
@@ -226,6 +234,14 @@ export class AppComponent {
     try {
       const rules = await this.tripService.getAdminTravelFormalities(this.adminCredentials(), this.formalitiesFilters);
       this.formalitiesRules.set(rules);
+      const [coverage, matrix, imports] = await Promise.all([
+        this.tripService.getTravelFormalitiesCoverage(this.adminCredentials()),
+        this.tripService.getTravelFormalitiesCoverageMatrix(this.adminCredentials(), { nationality: this.formalitiesCoverageNationality, destination: this.formalitiesCoverageDestination, limit: 200 }),
+        this.tripService.getTravelFormalitiesImports(this.adminCredentials())
+      ]);
+      this.formalitiesCoverage.set(coverage);
+      this.formalitiesCoverageRows.set(matrix);
+      this.formalitiesImports.set(imports);
     } catch (error: any) {
       this.formalitiesError.set(error?.error?.detail || error?.error?.message || 'Impossible de charger les formalités.');
     } finally {
@@ -233,6 +249,33 @@ export class AppComponent {
     }
   }
 
+  async refreshFormalitiesCoverage(): Promise<void> {
+    await this.loadTravelFormalities();
+  }
+
+  async importFormalitiesJson(): Promise<void> {
+    let rules: TravelFormalitiesImportRule[];
+    try {
+      const parsed = JSON.parse(this.formalitiesImportJson);
+      if (!Array.isArray(parsed) || parsed.length === 0 || parsed.length > 500) throw new Error('Le JSON doit être un tableau de 1 à 500 règles.');
+      rules = parsed;
+      for (let i = 0; i < rules.length; i++) {
+        const rule = rules[i];
+        if (!/^[A-Za-z]{2}$/.test(rule.nationalityCode || '') || !/^[A-Za-z]{2}$/.test(rule.destinationCode || '') || !(rule.sourceUrl || '').startsWith('https://') || !rule.sourceName || !rule.sourceAuthorityLevel) {
+          throw new Error('Ligne ' + (i + 1) + ' : codes ISO, source, URL HTTPS et niveau de source obligatoires.');
+        }
+      }
+    } catch (error: any) { this.formalitiesError.set(error?.message || 'JSON invalide.'); return; }
+    if (!this.formalitiesImportSourceLabel.trim()) { this.formalitiesError.set('Donnez un nom à ce lot d’import.'); return; }
+    this.formalitiesImporting.set(true); this.formalitiesError.set(''); this.formalitiesSuccess.set('');
+    try {
+      const result = await this.tripService.importTravelFormalities(this.formalitiesImportSourceLabel.trim(), rules, this.adminCredentials());
+      this.formalitiesSuccess.set('Lot #' + result.batchId + ' importé : ' + result.insertedRows + ' nouvelle(s) règle(s), ' + result.duplicateRows + ' doublon(s). Les nouvelles règles restent en attente de vérification.');
+      this.formalitiesImportJson = '';
+      await this.loadTravelFormalities();
+    } catch (error: any) { this.formalitiesError.set(error?.error?.detail || error?.error?.message || 'Échec de l’import.'); }
+    finally { this.formalitiesImporting.set(false); }
+  }
   newTravelFormalitiesRule(): void {
     this.formalitiesSelectedId.set(null);
     this.formalitiesHistory.set([]);
@@ -241,7 +284,7 @@ export class AppComponent {
       nationalityCode: '', destinationCode: '', visaRequirement: 'UNKNOWN',
       maximumStayDays: null, passportValidityMonths: null, passportBlankPages: null,
       vaccinationRequirements: '', healthRequirements: '', additionalRequirements: '',
-      sourceName: '', sourceUrl: '', validityDays: 180, verificationNotes: ''
+      sourceName: '', sourceUrl: '', validityDays: 180, verificationNotes: '', sourceAuthorityLevel: 'OTHER'
     };
     this.formalitiesError.set('');
     this.formalitiesSuccess.set('');
@@ -263,7 +306,8 @@ export class AppComponent {
       sourceName: rule.source_name,
       sourceUrl: rule.source_url,
       validityDays: rule.valid_until ? Math.max(1, Math.ceil((new Date(rule.valid_until).getTime() - Date.now()) / 86400000)) : null,
-      verificationNotes: rule.verification_notes || ''
+      verificationNotes: rule.verification_notes || '',
+      sourceAuthorityLevel: rule.source_authority_level || 'OTHER'
     };
     this.formalitiesError.set('');
     this.formalitiesSuccess.set('');
@@ -289,7 +333,8 @@ export class AppComponent {
       vaccinationRequirements: form.vaccinationRequirements.trim(),
       healthRequirements: form.healthRequirements.trim(),
       additionalRequirements: form.additionalRequirements.trim(),
-      verificationNotes: form.verificationNotes.trim()
+      verificationNotes: form.verificationNotes.trim(),
+      sourceAuthorityLevel: form.sourceAuthorityLevel || 'OTHER'
     };
     this.formalitiesSaving.set(true);
     this.formalitiesError.set('');
