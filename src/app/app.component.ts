@@ -536,6 +536,9 @@ export class AppComponent {
     if (status === 'WITHIN_BUDGET') return 'Dans le budget estimé';
     if (status === 'OVER_BUDGET_ESTIMATE') return 'Au-dessus du budget estimé';
     if (status === 'CURRENCY_NOT_COMPARABLE') return 'Comparaison impossible : devises différentes';
+    if (status === 'PARTIAL_ESTIMATE_NOT_USED_IN_SCORE') return 'Estimation partielle · exclue du score';
+    if (status === 'INDICATIVE_NOT_USED_IN_SCORE') return 'Estimation indicative · exclue du score';
+    if (status === 'ESTIMATE_NOT_AVAILABLE') return 'Estimation indisponible';
     return 'Budget à vérifier';
   }
 
