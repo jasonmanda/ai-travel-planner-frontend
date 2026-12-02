@@ -539,6 +539,39 @@ export class AppComponent {
     return 'Budget à vérifier';
   }
 
+  costCategoryLabel(category: string): string {
+    const labels: Record<string, string> = {
+      ACCOMMODATION: 'Hébergement',
+      MEALS: 'Repas',
+      LOCAL_TRANSPORT: 'Transport local',
+      ACTIVITIES: 'Activités',
+      OTHER: 'Autres dépenses',
+      FLIGHTS: 'Vols internationaux',
+      VISA: 'Frais de visa',
+      INSURANCE: 'Assurance voyage'
+    };
+    return labels[category] || category;
+  }
+
+  pricingBasisLabel(basis: string): string {
+    const labels: Record<string, string> = {
+      PER_PERSON_PER_DAY: 'Par personne / jour',
+      PER_PERSON_PER_TRIP: 'Par personne / séjour',
+      PER_TRIP: 'Forfait groupe / séjour'
+    };
+    return labels[basis] || basis;
+  }
+
+  costComponentStatusLabel(status: string): string {
+    if (status === 'VERIFIED') return 'Vérifié';
+    if (status === 'INDICATIVE') return 'Indicatif';
+    return 'Non disponible';
+  }
+
+  excludedCostCategoryLabels(categories: string[]): string {
+    return categories.map(category => this.costCategoryLabel(category).toLowerCase()).join(', ');
+  }
+
   destinationImage(city: string): string {
     const images: Record<string, string> = {
       Zanzibar: 'https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=1000&q=85',
