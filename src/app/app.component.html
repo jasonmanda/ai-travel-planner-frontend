@@ -187,9 +187,10 @@
             </div>
 
             <div class="destination-meta">
-              <span>{{ budgetStatusLabel(destination.budgetStatus) }}</span>
+              <span>{{ destination.estimatedStayCost != null ? 'Coût estimé sur place' : budgetStatusLabel(destination.budgetStatus) }}</span>
               <b *ngIf="destination.currency; else unavailableCurrency">{{ destination.estimatedTripBudget | number:'1.0-0' }} {{ destination.currency }}</b>
-              <ng-template #unavailableCurrency><b>Devise non renseignée</b></ng-template>
+              <ng-template #unavailableCurrency><b>Montant ou devise non comparable</b></ng-template>
+              <small *ngIf="destination.estimatedStayCost != null">{{ budgetStatusLabel(destination.budgetStatus) }}</small>
             </div>
             <div class="cost-breakdown" *ngIf="destination.costBreakdown?.length">
               <div class="cost-breakdown-heading">
