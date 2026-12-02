@@ -1632,3 +1632,74 @@ a {
 .coverage-status{font-size:.75rem;font-weight:700}
 .formalities-import textarea{width:100%;font-family:ui-monospace,SFMono-Regular,monospace;font-size:.8rem}
 @media(max-width:700px){.formalities-coverage,.formalities-import{padding:.9rem}.formalities-coverage-heading{align-items:flex-start;flex-direction:column}.coverage-table{font-size:.75rem}}
+
+/* Destination cost breakdown V1 */
+.cost-breakdown {
+  margin: 14px 0;
+  padding: 13px;
+  border: 1px solid #e8eee6;
+  border-radius: 5px;
+  background: #fbfcfa;
+}
+.cost-breakdown-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.cost-breakdown-heading b {
+  color: #405747;
+  font-size: 10px;
+}
+.cost-breakdown-heading span {
+  color: #71866b;
+  font-size: 8px;
+  text-align: right;
+}
+.cost-component-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid #edf0eb;
+}
+.cost-component-row > div {
+  min-width: 0;
+}
+.cost-component-row b,
+.cost-component-row small,
+.cost-component-row a {
+  display: block;
+}
+.cost-component-row b {
+  color: #405046;
+  font-size: 10px;
+}
+.cost-component-row small {
+  margin-top: 3px;
+  color: #89948b;
+  font-size: 8px;
+  line-height: 1.5;
+}
+.cost-component-row a {
+  margin-top: 3px;
+  color: #557c4f;
+  font-size: 8px;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.cost-component-row > strong {
+  flex: none;
+  color: #415e47;
+  font-size: 10px;
+  text-align: right;
+}
+.cost-coverage-note {
+  min-height: 0 !important;
+  margin: 9px 0 0 !important;
+  color: #8a7650 !important;
+  font-size: 8px !important;
+  line-height: 1.5 !important;
+}

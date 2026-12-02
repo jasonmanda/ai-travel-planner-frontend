@@ -187,10 +187,38 @@
             </div>
 
             <div class="destination-meta">
-              <span>{{ budgetStatusLabel(destination.budgetStatus) }}</span>
+              <span>{{ destination.estimatedStayCost != null ? 'Coût estimé sur place' : budgetStatusLabel(destination.budgetStatus) }}</span>
               <b *ngIf="destination.currency; else unavailableCurrency">{{ destination.estimatedTripBudget | number:'1.0-0' }} {{ destination.currency }}</b>
-              <ng-template #unavailableCurrency><b>Devise non renseignée</b></ng-template>
+              <ng-template #unavailableCurrency><b>Montant ou devise non comparable</b></ng-template>
+              <small *ngIf="destination.estimatedStayCost != null">{{ budgetStatusLabel(destination.budgetStatus) }}</small>
             </div>
+            <div class="cost-breakdown" *ngIf="destination.costBreakdown?.length">
+              <div class="cost-breakdown-heading">
+                <b>Composition du coût sur place</b>
+                <span *ngIf="destination.costCoverage?.scoreEligible">Postes essentiels vérifiés</span>
+                <span *ngIf="!destination.costCoverage?.scoreEligible">Estimation partielle</span>
+              </div>
+              <div class="cost-component-row" *ngFor="let component of destination.costBreakdown">
+                <div>
+                  <b>{{ costCategoryLabel(component.category) }}</b>
+                  <small>{{ pricingBasisLabel(component.pricingBasis) }} · {{ costComponentStatusLabel(component.dataStatus) }}</small>
+                  <small *ngIf="component.sourceName">Source : {{ component.sourceName }}</small>
+                  <a *ngIf="component.sourceUrl" [href]="component.sourceUrl" target="_blank" rel="noopener noreferrer">Consulter la source ↗</a>
+                </div>
+                <strong *ngIf="component.estimatedAmount != null">
+                  {{ component.estimatedAmount | number:'1.0-0' }} {{ component.currency || '' }}
+                </strong>
+                <strong *ngIf="component.estimatedAmount == null">Non chiffré</strong>
+              </div>
+              <p class="cost-coverage-note" *ngIf="destination.costCoverage?.missingOrUnverifiedRequiredCategories?.length">
+                Postes essentiels manquants ou non vérifiés :
+                {{ excludedCostCategoryLabels(destination.costCoverage?.missingOrUnverifiedRequiredCategories || []) }}.
+              </p>
+              <p class="cost-coverage-note" *ngIf="destination.costCoverage?.excludedCategories?.length">
+                Non inclus : {{ excludedCostCategoryLabels(destination.costCoverage?.excludedCategories || []) }}.
+              </p>
+            </div>
+
             <div class="estimate-info">
               <small *ngIf="destination.estimateBasis">Base : {{ destination.estimateBasis }}</small>
               <small *ngIf="destination.estimateLimitations">{{ destination.estimateLimitations }}</small>
