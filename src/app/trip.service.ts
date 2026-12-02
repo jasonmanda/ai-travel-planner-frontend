@@ -54,6 +54,32 @@ export interface RecommendationTravelFormalities {
   advisory: string;
 }
 
+export interface RecommendationCostComponent {
+  category: 'ACCOMMODATION' | 'MEALS' | 'LOCAL_TRANSPORT' | 'ACTIVITIES' | 'OTHER' | string;
+  amount: number | null;
+  currency: string | null;
+  pricingBasis: 'PER_PERSON_PER_DAY' | 'PER_PERSON_PER_TRIP' | 'PER_TRIP' | string;
+  dataStatus: 'VERIFIED' | 'INDICATIVE' | 'UNKNOWN' | string;
+  estimatedAmount: number | null;
+  sourceName?: string | null;
+  sourceUrl?: string | null;
+  verifiedAt?: string | null;
+  notes?: string | null;
+}
+
+export interface RecommendationCostCoverage {
+  mode: 'COMPONENT_ESTIMATE' | 'COMPONENT_SNAPSHOT' | 'LEGACY_DAILY_BUDGET' | string;
+  configuredComponents?: number;
+  verifiedComponents?: number;
+  requiredVerifiedCategories?: string[];
+  missingOrUnverifiedRequiredCategories?: string[];
+  currencyComparable?: boolean;
+  scoreEligible?: boolean;
+  excludedCategories?: string[];
+  excludedReason?: string;
+  message?: string;
+}
+
 export interface Recommendation {
   id: string;
   destinationId: number;
@@ -67,11 +93,14 @@ export interface Recommendation {
     travelStyle: number;
     preferredDestination: number;
   };
-  estimatedTripBudget: number;
+  estimatedTripBudget: number | null;
+  estimatedStayCost?: number | null;
   currency: string | null;
+  costBreakdown?: RecommendationCostComponent[];
+  costCoverage?: RecommendationCostCoverage;
   requestedBudget?: number;
   requestedBudgetCurrency?: string;
-  budgetStatus: 'WITHIN_BUDGET' | 'OVER_BUDGET_ESTIMATE' | 'CURRENCY_NOT_COMPARABLE' | string;
+  budgetStatus: 'WITHIN_BUDGET' | 'OVER_BUDGET_ESTIMATE' | 'CURRENCY_NOT_COMPARABLE' | 'PARTIAL_ESTIMATE_NOT_USED_IN_SCORE' | string;
   explanation: string;
   matchedInterests: string[];
   estimateBasis?: string;
